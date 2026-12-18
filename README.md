@@ -3,6 +3,13 @@
 Original MIUI/HyperOS theme (.mtz) tester/editor by **MEHEBUB HASAN SHIMUL · CYBER TEAM HELP**.
 Built from scratch — no copied code or assets from any other app.
 
+## v1.4.0
+- Background auto-restart (visible consent only): foreground service with ongoing
+  notification + Stop, START_STICKY system restart, boot receiver restarts after
+  reboot if enabled, toggle in System + Settings, battery-optimization exemption
+  request button, MIUI/HyperOS Autostart settings button. Stop in notification
+  also turns the toggle off. Nothing runs hidden or without the user enabling it.
+
 ## v1.3.0
 - Premium fresh design, proper tall bottom tab bar (icon + label, active pill,
   safe-area aware), full-screen fit on all phone sizes — no black strip below tabs

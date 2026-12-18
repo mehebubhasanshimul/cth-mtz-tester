@@ -94,7 +94,7 @@ nav button.on{background:linear-gradient(145deg,rgba(255,122,0,.24),rgba(0,184,2
 <div class="pinDots" id="pinDots">○○○○</div><div class="pad" id="pinPad"></div>
 <button class="btn ghost" id="bioBtn" style="margin-top:14px">👆 Biometric unlock</button></div></div>
 <header><div class="logo"><div class="mark">M</div><div>
-<h1>CTH MTZ Tester</h1><div class="sub">MEHEBUB HASAN SHIMUL · CYBER TEAM HELP · v1.3.0</div>
+<h1>CTH MTZ Tester</h1><div class="sub">MEHEBUB HASAN SHIMUL · CYBER TEAM HELP · v1.4.0</div>
 </div><button class="gear" id="gearBtn" title="Settings">⚙️</button></div></header>
 <main>
 <section class="page on" id="page-home">
@@ -119,7 +119,7 @@ nav button.on{background:linear-gradient(145deg,rgba(255,122,0,.24),rgba(0,184,2
  </div>
  <div class="card"><div class="holo"><div class="cube"><i>M</i><i>◆</i><i>MTZ</i><i>◆</i><i>CTH</i><i>◆</i></div>
  <div><h2 style="margin:0">3D Hologram Theme Lab</h2><p class="muted" style="margin:6px 0 0">MIUI / HyperOS theme preview, edit &amp; background export — animated hologram UI.</p><div class="ring"></div>
- <span class="pill">v1.3.0</span><span class="pill">Background export</span><span class="pill">On-device</span></div></div></div>
+ <span class="pill">v1.4.0</span><span class="pill">Background export</span><span class="pill">On-device</span></div></div></div>
  <div class="card"><h2 data-i="import">📥 MTZ ফাইল ইমপোর্ট</h2>
   <p class="muted" data-i="importSub">MIUI/HyperOS থিম (.mtz) খুলে প্রিভিউ, এডিট ও এক্সপোর্ট করো। ফাইল ফোনেই থাকে, কোথাও আপলোড হয় না।</p>
   <label class="btn" for="mtzFile" data-i="choose">MTZ বেছে নাও</label>
@@ -181,6 +181,16 @@ nav button.on{background:linear-gradient(145deg,rgba(255,122,0,.24),rgba(0,184,2
   <button class="btn big" id="liveWallBtn" style="margin-top:12px">🌌 Set Live Wallpaper</button>
   <p class="muted">3D হলোগ্রাম কিউব, রিং আর পার্টিকল অ্যানিমেশন — টাচ করলে রিপল হবে।</p>
  </div>
+ <div class="card"><h2>🔄 Background Auto-Restart</h2>
+  <p class="muted">চালু করলে অ্যাপ ব্যাকগ্রাউন্ডে চলবে, Android বন্ধ করে দিলে নিজে আবার চালু হবে (START_STICKY), ফোন রিস্টার্টের পরও আবার শুরু হবে। সবসময় notification দেখা যাবে, সেখান থেকে <b>Stop</b> চাপলেই বন্ধ। লুকানো কিছু না — তুমি চালু না করলে চলবে না।</p>
+  <div class="switch"><span>Background চলবে + Auto-Restart</span><input type="checkbox" id="bgAutoToggle"></div>
+  <div id="bgStatus" class="muted">—</div>
+  <div class="row" style="margin-top:10px">
+   <button class="btn" id="batteryBtn">🔋 Battery restriction সরাও</button>
+   <button class="btn ghost" id="miuiAutoBtn">📱 MIUI Autostart</button>
+  </div>
+  <p class="muted">ঠিকমতো চলতে: ১) Battery restriction সরাও (Allow দাও) ২) MIUI/HyperOS হলে Autostart ON করো ৩) Recent apps-এ অ্যাপটা lock করে রাখো।</p>
+ </div>
  <div class="card"><h2>🔐 App Lock (System)</h2>
   <div class="switch"><span>PIN লক চালু</span><input type="checkbox" id="lockToggle"></div>
   <label>নতুন PIN (4-8 সংখ্যা)</label><input type="text" id="newPin" inputmode="numeric" maxlength="8" placeholder="••••">
@@ -200,7 +210,7 @@ nav button.on{background:linear-gradient(145deg,rgba(255,122,0,.24),rgba(0,184,2
 
 <section class="page" id="page-settings">
  <div class="card"><h2>🔄 অ্যাপ আপডেট / App Update</h2>
-  <p class="muted">বর্তমান ভার্সন v1.3.0 · GitHub Release থেকে নতুন APK চেক হবে (ইন্টারনেট লাগবে)।</p>
+  <p class="muted">বর্তমান ভার্সন v1.4.0 · GitHub Release থেকে নতুন APK চেক হবে (ইন্টারনেট লাগবে)।</p>
   <button class="btn big" id="updateBtn2">🔄 আপডেট চেক করো</button>
   <div id="updateInfo2" class="muted" style="margin-top:8px">এখনো চেক হয়নি</div>
  </div>
@@ -218,6 +228,7 @@ nav button.on{background:linear-gradient(145deg,rgba(255,122,0,.24),rgba(0,184,2
   <div class="row" style="margin-top:10px"><button class="btn" id="permBtn">পার্মিশন দাও</button>
   <button class="btn ghost" id="appSettingsBtn">App settings</button></div>
   <div class="switch"><span>ব্যাকগ্রাউন্ড এক্সপোর্ট (notification সহ)</span><input type="checkbox" id="bgExport" checked></div>
+  <div class="switch"><span>🔄 Background Auto-Restart (System ট্যাবেও আছে)</span><input type="checkbox" id="bgAutoToggle2"></div>
   <div class="switch"><span>3D হলোগ্রাম অ্যানিমেশন</span><input type="checkbox" id="animToggle" checked></div>
  </div>
  <div class="card"><h2>🛠️ Developer options</h2>
@@ -231,7 +242,7 @@ nav button.on{background:linear-gradient(145deg,rgba(255,122,0,.24),rgba(0,184,2
   <pre class="log" id="logBox" style="display:none"></pre>
  </div>
  <div class="card"><h2 data-i="developer">👨‍💻 ডেভেলপার</h2>
-  <p class="muted"><b>MEHEBUB HASAN SHIMUL</b><br>CYBER TEAM HELP<br>CTH MTZ Tester v1.3.0 — original app, no copied code or assets.</p>
+  <p class="muted"><b>MEHEBUB HASAN SHIMUL</b><br>CYBER TEAM HELP<br>CTH MTZ Tester v1.4.0 — original app, no copied code or assets.</p>
   <button class="btn ghost" id="updateBtn" data-i="update">আপডেট চেক</button>
   <div id="updateInfo" class="muted"></div><button class="btn" id="downloadUpdateBtn" style="display:none">⬇️ আপডেট ডাউনলোড</button>
  </div>

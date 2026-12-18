@@ -180,7 +180,7 @@ $('openThemes').onclick = function () {
   if (window.AndroidBridge && AndroidBridge.openThemes) AndroidBridge.openThemes();
   else toast(lang() === 'bn' ? 'ফোনের Themes অ্যাপ নিজে খোলো' : 'Open the Themes app on your phone');
 };
-var APP_VERSION='1.3.0', updateUrl='';
+var APP_VERSION='1.4.0', updateUrl='';
 function cmpVer(a,b){var x=a.split('.').map(Number),y=b.split('.').map(Number);
  for(var i=0;i<3;i++){if((x[i]||0)>(y[i]||0))return 1;if((x[i]||0)<(y[i]||0))return -1;}return 0;}
 function setUpdateInfo(msg){$('updateInfo').textContent=msg;
@@ -387,3 +387,36 @@ $('removePinBtn').onclick=function(){localStorage.removeItem('mtzPinHash');
 $('lockNowBtn').onclick=function(){if(lockEnabled())showLock();else toast('আগে PIN সেট করো');};
 window.__onResume=function(){if(localStorage.getItem('mtzAutoLock')!=='0')showLock();};
 showLock();
+
+// ---- v1.4 Background auto-restart ----
+function refreshBg(){
+ var t1=$('bgAutoToggle'),t2=$('bgAutoToggle2'),st=$('bgStatus');if(!t1)return;
+ if(window.AndroidBridge&&AndroidBridge.backgroundStatus){
+  try{var b=JSON.parse(AndroidBridge.backgroundStatus());
+   t1.checked=!!b.enabled;if(t2)t2.checked=!!b.enabled;
+   st.textContent=(b.enabled?'✅ Auto-Restart ON':'⏸️ Auto-Restart OFF')+
+    ' · Service: '+(b.running?'চলছে':'বন্ধ')+
+    ' · Battery restriction: '+(b.batteryExempt?'সরানো আছে ✅':'আছে ⚠️ (সরালে ভালো চলবে)');
+  }catch(e){st.textContent='—';}
+ }else{var on=localStorage.getItem('mtzBgAuto')==='1';t1.checked=on;if(t2)t2.checked=on;
+  st.textContent='Browser mode — background service শুধু Android অ্যাপে চলবে।';}
+}
+function setBg(on){
+ if(window.AndroidBridge&&AndroidBridge.setBackgroundEnabled){
+  AndroidBridge.setBackgroundEnabled(on);
+  toast(on?'🔄 Background auto-restart ON — notification-e Stop ache':'Background OFF');
+  setTimeout(refreshBg,800);
+ }else{localStorage.setItem('mtzBgAuto',on?'1':'0');refreshBg();
+  toast('Android app only');}
+}
+$('bgAutoToggle').onchange=function(){setBg(this.checked);};
+var bgT2=$('bgAutoToggle2');if(bgT2)bgT2.onchange=function(){setBg(this.checked);};
+$('batteryBtn').onclick=function(){
+ if(window.AndroidBridge&&AndroidBridge.openBatterySettings)AndroidBridge.openBatterySettings();
+ else toast('Android app only');setTimeout(refreshBg,1500);};
+$('miuiAutoBtn').onclick=function(){
+ if(window.AndroidBridge&&AndroidBridge.openMiuiAutostart)AndroidBridge.openMiuiAutostart();
+ else toast('Android app only');};
+window.__onResume=function(){refreshBg();refreshPerms();
+ if(localStorage.getItem('mtzAutoLock')!=='0')showLock();};
+refreshBg();

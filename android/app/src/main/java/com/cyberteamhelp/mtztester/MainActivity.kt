@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.PowerManager
 import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Base64
@@ -68,7 +69,12 @@ class MainActivity : Activity() {
         }
         web.addJavascriptInterface(Bridge(), "AndroidBridge")
         web.loadUrl("file:///android_asset/index.html")
-        log("app started v1.3.0")
+        log("app started v1.4.0")
+        // If user enabled background auto-restart, make sure it is running.
+        if (BgPrefs.enabled(this) && !BackgroundService.running) {
+            try { BgPrefs.start(this); log("background service restarted on open") }
+            catch (e: Exception) { log("background start failed ${e.message}") }
+        }
     }
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -111,13 +117,13 @@ class MainActivity : Activity() {
         Build.VERSION.SDK_INT < 23 || checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
 
     inner class Bridge {
-        @JavascriptInterface fun appVersion(): String = "1.3.0"
+        @JavascriptInterface fun appVersion(): String = "1.4.0"
         @JavascriptInterface fun deviceInfo(): String {
             val o = JSONObject()
             o.put("model", Build.MODEL); o.put("brand", Build.BRAND)
             o.put("android", Build.VERSION.RELEASE); o.put("sdk", Build.VERSION.SDK_INT)
             o.put("webview", try { WebView.getCurrentWebViewPackage()?.versionName ?: "?" } catch (e: Exception) { "?" })
-            o.put("package", packageName); o.put("version", "1.3.0")
+            o.put("package", packageName); o.put("version", "1.4.0")
             return o.toString()
         }
         @JavascriptInterface fun permissionStatus(): String {
@@ -357,6 +363,61 @@ class MainActivity : Activity() {
                 val payload = org.json.JSONObject().put("status", 0).put("error", e.message ?: "network").toString()
                 runOnUiThread { web.evaluateJavascript(
                     "window.__updateResult&&window.__updateResult(" + org.json.JSONObject.quote(payload) + ")", null) } } }.start()
+        }
+
+        @JavascriptInterface fun backgroundStatus(): String {
+            val o = JSONObject()
+            o.put("enabled", BgPrefs.enabled(this@MainActivity))
+            o.put("running", BackgroundService.running)
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            o.put("batteryExempt", if (Build.VERSION.SDK_INT >= 23)
+                pm.isIgnoringBatteryOptimizations(packageName) else true)
+            return o.toString()
+        }
+        @JavascriptInterface fun setBackgroundEnabled(on: Boolean): String {
+            BgPrefs.setEnabled(this@MainActivity, on)
+            runOnUiThread {
+                try {
+                    if (on) {
+                        if (Build.VERSION.SDK_INT >= 33 &&
+                            !permGranted(Manifest.permission.POST_NOTIFICATIONS))
+                            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2002)
+                        BgPrefs.start(this@MainActivity)
+                        toast("Background auto-restart ON ✅ notification-e Stop ache")
+                    } else { BgPrefs.stop(this@MainActivity); toast("Background OFF") }
+                } catch (e: Exception) { toast("Background failed: ${e.message}") }
+                log("background enabled=$on")
+            }
+            return backgroundStatus()
+        }
+        @JavascriptInterface fun openBatterySettings() {
+            runOnUiThread {
+                // Direct exemption request first; user must tap Allow (visible consent).
+                val tries = listOf(
+                    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        Uri.parse("package:$packageName")),
+                    Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:$packageName")))
+                for (t in tries) try { startActivity(t); return@runOnUiThread } catch (e: Exception) {}
+                toast("Settings > Battery > CTH MTZ Tester > No restrictions")
+            }
+        }
+        @JavascriptInterface fun openMiuiAutostart() {
+            runOnUiThread {
+                val comps = listOf(
+                    ComponentName("com.miui.securitycenter",
+                        "com.miui.permcenter.autostart.AutoStartManagementActivity"),
+                    ComponentName("com.miui.securitycenter",
+                        "com.miui.permcenter.permissions.PermissionsEditorActivity"))
+                for (c in comps) try {
+                    startActivity(Intent().setComponent(c)
+                        .putExtra("extra_pkgname", packageName)); return@runOnUiThread
+                } catch (e: Exception) {}
+                try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:$packageName"))) } catch (e: Exception) {}
+                toast("MIUI: Settings > Apps > CTH MTZ Tester > Autostart ON koro")
+            }
         }
         @JavascriptInterface fun getLogs(): String = logs.joinToString("\n")
         @JavascriptInterface fun clearCache() {
