@@ -245,9 +245,9 @@ class MainActivity : Activity() {
                         .build()
                     prompt.authenticate(android.os.CancellationSignal(), mainExecutor,
                         object : android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
-                            override fun onAuthenticationSucceeded(r: android.hardware.biometrics.BiometricPrompt.AuthenticationResult?) {
+                            override fun onAuthenticationSucceeded(r: android.hardware.biometrics.BiometricPrompt.AuthenticationResult) {
                                 web.evaluateJavascript("window.__bioResult&&window.__bioResult(true,'ok')", null) }
-                            override fun onAuthenticationError(code: Int, msg: CharSequence?) {
+                            override fun onAuthenticationError(code: Int, msg: CharSequence) {
                                 web.evaluateJavascript("window.__bioResult&&window.__bioResult(false,'error')", null) }
                         })
                 } catch (e: Exception) {
