@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>CTH MTZ Tester</title>
+<style>
+:root{--accent:#ff6a00;--bg:#0d1117;--card:#171d27;--card2:#1f2836;--text:#f2f5f9;--muted:#9fb0c3;--line:#2a3648;--ok:#2ecc71}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,Roboto,sans-serif;background:var(--bg);color:var(--text);padding-bottom:76px}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,#1a1208,#0d1117 60%);padding:16px;border-bottom:1px solid var(--line)}
+.logo{display:flex;gap:12px;align-items:center}
+.mark{width:52px;height:52px;border-radius:16px;background:linear-gradient(145deg,var(--accent),#ffb300);display:grid;place-items:center;font-weight:900;font-size:22px;color:#14100a;box-shadow:0 8px 24px rgba(255,106,0,.35)}
+h1{font-size:21px;margin:0} .sub{color:var(--muted);font-size:12px;margin-top:2px}
+main{padding:14px;max-width:760px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:16px}
+.btn{display:inline-block;border:0;border-radius:13px;padding:12px 16px;font-weight:700;font-size:14px;background:var(--accent);color:#fff;cursor:pointer;margin:4px 4px 4px 0}
+.btn.ghost{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+label{font-size:12px;color:var(--muted);display:block;margin:10px 0 4px}
+input[type=text],textarea,select{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:11px;padding:11px;font-size:14px}
+.file{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;word-break:break-all}
+.file span:last-child{color:var(--muted);white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.thumb{background:var(--card2);border:2px solid transparent;border-radius:14px;padding:6px;text-align:center;cursor:pointer}
+.thumb.sel{border-color:var(--accent)}
+.thumb img{width:100%;height:86px;object-fit:cover;border-radius:9px;background:#000}
+.thumb div{font-size:10px;color:var(--muted);word-break:break-all;margin-top:4px}
+.hero{width:100%;height:210px;object-fit:cover;border-radius:14px;background:#000}
+.muted{color:var(--muted);font-size:13px;line-height:1.55}
+.pill{display:inline-block;background:var(--card2);border:1px solid var(--line);padding:5px 10px;border-radius:99px;font-size:12px;margin:2px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#111722;border-top:1px solid var(--line);display:flex;z-index:6}
+nav button{flex:1;background:none;border:0;color:var(--muted);padding:11px 2px;font-size:12px;font-weight:700}
+nav button.on{color:var(--accent)}
+.page{display:none}.page.on{display:block}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:88px;background:#222d3f;color:#fff;padding:11px 16px;border-radius:12px;display:none;z-index:9;max-width:90%;text-align:center;font-size:13px}
+ol{line-height:1.8;font-size:14px;padding-left:22px}
+.swatches{display:flex;gap:10px}.sw{width:38px;height:38px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+
+/* 3D hologram simulation */
+body{background:radial-gradient(900px 500px at 80% -10%,rgba(0,229,255,.18),transparent),radial-gradient(700px 420px at 0% 0%,rgba(255,106,0,.22),transparent),var(--bg)}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 4px);mix-blend-mode:overlay}
+header,main,nav{position:relative;z-index:1}
+.card{background:linear-gradient(145deg,rgba(31,40,54,.92),rgba(13,17,23,.94));box-shadow:0 12px 34px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.07);animation:rise .45s ease both}
+@keyframes rise{from{transform:translateY(10px)}to{transform:none}}
+.mark{background:conic-gradient(from 210deg,#ff6a00,#ffb300,#00e5ff,#7c4dff,#ff6a00);animation:spinGlow 7s linear infinite;color:#fff;text-shadow:0 2px 8px #0008}
+@keyframes spinGlow{to{filter:hue-rotate(360deg)}}
+.holo{perspective:700px;display:flex;gap:16px;align-items:center}
+.cube{width:74px;height:74px;position:relative;transform-style:preserve-3d;animation:cubeSpin 11s linear infinite;flex:0 0 auto}
+.cube i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:30px;color:#fff;border:1px solid #00e5ff88;background:linear-gradient(145deg,rgba(255,106,0,.55),rgba(0,229,255,.28));box-shadow:inset 0 0 24px #00e5ff55}
+.cube i:nth-child(1){transform:translateZ(37px)} .cube i:nth-child(2){transform:rotateY(180deg) translateZ(37px)}
+.cube i:nth-child(3){transform:rotateY(90deg) translateZ(37px)} .cube i:nth-child(4){transform:rotateY(-90deg) translateZ(37px)}
+.cube i:nth-child(5){transform:rotateX(90deg) translateZ(37px)} .cube i:nth-child(6){transform:rotateX(-90deg) translateZ(37px)}
+@keyframes cubeSpin{from{transform:rotateX(-18deg) rotateY(0)}to{transform:rotateX(-18deg) rotateY(360deg)}}
+.ring{height:8px;border-radius:99px;background:linear-gradient(90deg,transparent,var(--accent),#00e5ff,transparent);background-size:200% 100%;animation:scan 2.6s linear infinite;margin:12px 0}
+@keyframes scan{to{background-position:-200% 0}}
+.btn{transition:transform .15s,filter .15s}.btn:active{transform:scale(.96)} .btn:hover{filter:brightness(1.12)}
+.thumb{transition:transform .2s}.thumb:hover{transform:translateY(-3px) rotateX(4deg)}
+body.noanim *,body.noanim *:before{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.switch{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+pre.log{white-space:pre-wrap;word-break:break-all;background:#05080d;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:11px;max-height:180px;overflow:auto}
+</style></head><body>
+<header><div class="logo"><div class="mark">M</div><div>
+<h1>CTH MTZ Tester</h1><div class="sub">MEHEBUB HASAN SHIMUL · CYBER TEAM HELP · v1.1.0</div>
+</div></div></header>
+<main>
+<section class="page on" id="page-home">
+ <div class="card"><div class="holo"><div class="cube"><i>M</i><i>◆</i><i>MTZ</i><i>◆</i><i>CTH</i><i>◆</i></div>
+ <div><h2 style="margin:0">3D Hologram Theme Lab</h2><p class="muted" style="margin:6px 0 0">MIUI / HyperOS theme preview, edit &amp; background export — animated hologram UI.</p><div class="ring"></div>
+ <span class="pill">v1.1.0</span><span class="pill">Background export</span><span class="pill">On-device</span></div></div></div>
+ <div class="card"><h2 data-i="import">📥 MTZ ফাইল ইমপোর্ট</h2>
+  <p class="muted" data-i="importSub">MIUI/HyperOS থিম (.mtz) খুলে প্রিভিউ, এডিট ও এক্সপোর্ট করো। ফাইল ফোনেই থাকে, কোথাও আপলোড হয় না।</p>
+  <label class="btn" for="mtzFile" data-i="choose">MTZ বেছে নাও</label>
+  <input id="mtzFile" type="file" accept=".mtz,.zip,application/zip" hidden>
+  <button class="btn ghost" id="sampleBtn" data-i="sample">স্যাম্পল থিম বানাও</button>
+  <div id="fileInfo" class="muted"></div>
+ </div>
+ <div class="card" id="previewCard" style="display:none"><h2 data-i="preview">👁️ প্রিভিউ</h2>
+  <img class="hero" id="heroImg" alt="">
+  <div id="metaPills" style="margin-top:10px"></div>
+  <h2 style="margin-top:16px" data-i="images">ওয়ালপেপার ও আইকন</h2>
+  <div class="grid" id="imgGrid"></div>
+  <div class="row" style="margin-top:12px">
+   <label class="btn ghost" for="wallFile" data-i="repWall">ওয়ালপেপার বদলাও</label>
+   <input id="wallFile" type="file" accept="image/*" hidden>
+   <label class="btn ghost" for="iconFile" data-i="repIcon">সিলেক্ট আইকন বদলাও</label>
+   <input id="iconFile" type="file" accept="image/*" hidden>
+  </div>
+ </div>
+ <div class="card"><h2 data-i="recent">🕘 সাম্প্রতিক ফাইল</h2><div id="recentList" class="muted">—</div></div>
+</section>
+
+<section class="page" id="page-edit">
+ <div class="card"><h2 data-i="editInfo">✏️ থিমের তথ্য এডিট</h2>
+  <label data-i="tName">থিমের নাম (title)</label><input type="text" id="fTitle">
+  <label data-i="tDesigner">ডিজাইনার</label><input type="text" id="fDesigner">
+  <label data-i="tAuthor">লেখক (author)</label><input type="text" id="fAuthor">
+  <label data-i="tVersion">ভার্সন</label><input type="text" id="fVersion">
+  <label data-i="tDesc">বর্ণনা (description)</label><textarea id="fDesc" rows="3"></textarea>
+  <div class="row" style="margin-top:12px">
+   <button class="btn" id="exportBtn" data-i="export">💾 পরিবর্তিত MTZ এক্সপোর্ট</button>
+   <button class="btn ghost" id="backupBtn" data-i="backup">অরিজিনাল ব্যাকআপ</button>
+  </div><p class="muted" data-i="exportNote">এক্সপোর্ট Downloads ফোল্ডারে সেভ হবে (অ্যাপে) অথবা ডাউনলোড হবে (ব্রাউজারে)।</p>
+ </div>
+ <div class="card"><h2 data-i="contents">📂 ফাইলের ভিতরে যা আছে</h2>
+  <input type="text" id="search" placeholder="Search files...">
+  <div id="fileList" class="muted" style="margin-top:8px">—</div>
+ </div>
+</section>
+
+<section class="page" id="page-guide">
+ <div class="card"><h2 data-i="guide">📱 MIUI / HyperOS-এ থিম লাগানোর নিয়ম</h2>
+  <ol id="guideList"></ol>
+  <button class="btn" id="openThemes" data-i="openThemes">Themes অ্যাপ খোলো</button>
+  <p class="muted" data-i="guideNote">কিছু HyperOS ভার্সনে থার্ড-পার্টি MTZ ইমপোর্ট সীমিত থাকতে পারে। থিম না লাগলে অরিজিনাল ব্যাকআপ থেকে আগের থিমে ফিরে যাও। নিজের বানানো/অনুমতিপ্রাপ্ত থিমই এডিট করো।</p>
+ </div>
+</section>
+
+<section class="page" id="page-settings">
+ <div class="card"><h2 data-i="settings">⚙️ সেটিংস</h2>
+  <label data-i="lang">ভাষা / Language</label>
+  <select id="langSel"><option value="bn">বাংলা</option><option value="en">English</option></select>
+  <label data-i="accent">অ্যাকসেন্ট রঙ</label>
+  <div class="swatches" id="swatches"></div>
+  <label><input type="checkbox" id="keepBackup" checked> <span data-i="keepBackup">এক্সপোর্টের আগে ব্যাকআপ মনে করিয়ে দাও</span></label>
+ </div>
+
+ <div class="card"><h2>🔐 পার্মিশন / Permissions</h2>
+  <p class="muted">শুধু দরকারি পার্মিশন: <b>Notifications</b> — ব্যাকগ্রাউন্ড এক্সপোর্টের অগ্রগতি দেখাতে; <b>Media images</b> — ওয়ালপেপার/আইকন ছবি বাছতে; <b>Internet</b> — GitHub আপডেট চেক; <b>Foreground service</b> — অ্যাপ ব্যাকগ্রাউন্ডে থাকলেও এক্সপোর্ট চলতে।</p>
+  <div id="permInfo" class="muted">—</div>
+  <div class="row" style="margin-top:10px"><button class="btn" id="permBtn">পার্মিশন দাও</button>
+  <button class="btn ghost" id="appSettingsBtn">App settings</button></div>
+  <div class="switch"><span>ব্যাকগ্রাউন্ড এক্সপোর্ট (notification সহ)</span><input type="checkbox" id="bgExport" checked></div>
+  <div class="switch"><span>3D হলোগ্রাম অ্যানিমেশন</span><input type="checkbox" id="animToggle" checked></div>
+ </div>
+ <div class="card"><h2>🛠️ Developer options</h2>
+  <div id="devInfo" class="muted">—</div>
+  <div class="row" style="margin-top:10px">
+   <button class="btn ghost" id="logsBtn">Debug logs</button>
+   <button class="btn ghost" id="clearCacheBtn">Clear cache</button>
+   <button class="btn ghost" id="testNotifBtn">Test notification</button>
+   <button class="btn ghost" id="repoBtn">GitHub repo</button>
+  </div>
+  <pre class="log" id="logBox" style="display:none"></pre>
+ </div>
+ <div class="card"><h2 data-i="developer">👨‍💻 ডেভেলপার</h2>
+  <p class="muted"><b>MEHEBUB HASAN SHIMUL</b><br>CYBER TEAM HELP<br>CTH MTZ Tester v1.1.0 — original app, no copied code or assets.</p>
+  <button class="btn ghost" id="updateBtn" data-i="update">আপডেট চেক</button>
+  <div id="updateInfo" class="muted"></div><button class="btn" id="downloadUpdateBtn" style="display:none">⬇️ আপডেট ডাউনলোড</button>
+ </div>
+</section>
+</main>
+<nav>
+ <button data-page="home" class="on">🏠 <span data-i="nHome">হোম</span></button>
+ <button data-page="edit">✏️ <span data-i="nEdit">এডিট</span></button>
+ <button data-page="guide">📱 <span data-i="nGuide">গাইড</span></button>
+ <button data-page="settings">⚙️ <span data-i="nSettings">সেটিংস</span></button>
+</nav>
+<div id="toast"></div>
+<script src="zip.js"></script>
+<script src="app.js"></script>
+</body></html>
