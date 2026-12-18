@@ -228,7 +228,7 @@ class MainActivity : Activity() {
                     ComponentName(this@MainActivity, HoloWallpaperService::class.java))
                 startActivity(intent)
             } catch (e: Exception) { try {
-                startActivity(Intent(WallpaperManager.ACTION_SET_WALLPAPER))
+                startActivity(Intent(Intent.ACTION_SET_WALLPAPER))
             } catch (e2: Exception) { toast("Live wallpaper picker not available") } } }
         }
         @JavascriptInterface fun biometricUnlock() {

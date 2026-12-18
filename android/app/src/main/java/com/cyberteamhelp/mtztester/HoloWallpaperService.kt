@@ -14,6 +14,7 @@ import kotlin.random.Random
 
 /** Animated hologram live wallpaper: rotating wireframe cube, scan rings, particles. */
 class HoloWallpaperService : WallpaperService() {
+    private data class Star(val x: Float, val y: Float, val s: Float, val sp: Float)
     override fun onCreateEngine(): Engine = HoloEngine()
 
     inner class HoloEngine : Engine() {
@@ -22,7 +23,6 @@ class HoloWallpaperService : WallpaperService() {
         private var t = 0f
         private var touchX = -1f; private var touchY = -1f; private var touchT = 0f
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private data class Star(val x: Float, val y: Float, val s: Float, val sp: Float)
         private val stars = List(90) { Star(Random.nextFloat(), Random.nextFloat(), Random.nextFloat() * 3f + 1f, Random.nextFloat() * 0.6f + 0.2f) }
         private val frame = object : Runnable {
             override fun run() { if (visible) { draw(); handler.postDelayed(this, 33) } }
