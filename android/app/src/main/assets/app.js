@@ -180,26 +180,36 @@ $('openThemes').onclick = function () {
   if (window.AndroidBridge && AndroidBridge.openThemes) AndroidBridge.openThemes();
   else toast(lang() === 'bn' ? 'ফোনের Themes অ্যাপ নিজে খোলো' : 'Open the Themes app on your phone');
 };
-var APP_VERSION='1.1.0', updateUrl='';
+var APP_VERSION='1.2.0', updateUrl='';
 function cmpVer(a,b){var x=a.split('.').map(Number),y=b.split('.').map(Number);
  for(var i=0;i<3;i++){if((x[i]||0)>(y[i]||0))return 1;if((x[i]||0)<(y[i]||0))return -1;}return 0;}
-$('updateBtn').onclick = async function () {
-  $('updateInfo').textContent = lang()==='bn' ? 'আপডেট চেক হচ্ছে…' : 'Checking…';
-  try {
-    var r = await fetch('https://api.github.com/repos/mehebubhasanshimul/cth-mtz-tester/releases/latest');
-    if (!r.ok) throw new Error('HTTP '+r.status);
-    var j = await r.json();
-    var latest = (j.tag_name||'').replace(/^v/,'');
-    var apk = (j.assets||[]).find(function(x){return /\.apk$/i.test(x.name);});
-    updateUrl = apk ? apk.browser_download_url : j.html_url;
-    if (latest && cmpVer(latest, APP_VERSION) > 0) {
-      $('updateInfo').textContent = (lang()==='bn'?'নতুন আপডেট আছে: v':'Update available: v')+latest;
-      $('downloadUpdateBtn').style.display='inline-block';
-    } else $('updateInfo').textContent = (lang()==='bn'?'তুমি সর্বশেষ ভার্সনে আছো: v':'You are on latest: v')+APP_VERSION;
-  } catch(e) {
-    $('updateInfo').textContent = (lang()==='bn'?'আপডেট চেক হয়নি (ইন্টারনেট/Release নেই): ':'Update check failed: ')+e.message;
-  }
-};
+function setUpdateInfo(msg){$('updateInfo').textContent=msg;
+ var u2=$('updateInfo2');if(u2)u2.textContent=msg;}
+function handleUpdateJson(j){
+ var latest=(j.tag_name||'').replace(/^v/,'');
+ var apk=(j.assets||[]).find(function(x){return /\.apk$/i.test(x.name);});
+ updateUrl=apk?apk.browser_download_url:j.html_url;
+ if(latest&&cmpVer(latest,APP_VERSION)>0){
+  setUpdateInfo((lang()==='bn'?'নতুন আপডেট আছে: v':'Update available: v')+latest);
+  $('downloadUpdateBtn').style.display='inline-block';
+ }else setUpdateInfo((lang()==='bn'?'তুমি সর্বশেষ ভার্সনে আছো: v':'You are on latest: v')+APP_VERSION+' (GitHub: v'+(latest||'?')+')');}
+window.__updateResult=function(payload){
+ try{var r=JSON.parse(payload);
+  if(r.status===200){handleUpdateJson(JSON.parse(r.body));return;}
+  if(r.status===404){setUpdateInfo(lang()==='bn'?'GitHub-এ এখনো কোনো Release নেই (HTTP 404) — workflow বিল্ড শেষ হলে আপডেট আসবে।':'No GitHub Release yet (HTTP 404).');return;}
+  if(r.status===403){setUpdateInfo('GitHub rate limit (HTTP 403) — কিছুক্ষণ পরে আবার চেক করো।');return;}
+  setUpdateInfo((lang()==='bn'?'আপডেট চেক হয়নি: ':'Update check failed: ')+(r.error||('HTTP '+r.status)));
+ }catch(e){setUpdateInfo('Update check failed: '+e.message);}};
+async function doUpdateCheck(){
+ setUpdateInfo(lang()==='bn'?'আপডেট চেক হচ্ছে… (GitHub)':'Checking GitHub…');
+ if(window.AndroidBridge&&AndroidBridge.checkUpdate){AndroidBridge.checkUpdate();return;}
+ try{var r=await fetch('https://api.github.com/repos/mehebubhasanshimul/cth-mtz-tester/releases/latest');
+  if(r.status===404){setUpdateInfo('No GitHub Release yet (HTTP 404).');return;}
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  handleUpdateJson(await r.json());
+ }catch(e){setUpdateInfo((lang()==='bn'?'আপডেট চেক হয়নি (ইন্টারনেট?): ':'Update check failed: ')+e.message);}}
+$('updateBtn').onclick=doUpdateCheck;
+var ub2=$('updateBtn2');if(ub2)ub2.onclick=doUpdateCheck;
 $('downloadUpdateBtn').onclick=function(){
   if(!updateUrl)return;
   if(window.AndroidBridge&&AndroidBridge.downloadUpdate)AndroidBridge.downloadUpdate(updateUrl);
@@ -245,3 +255,120 @@ COLORS.forEach(function (c) {
 var savedAccent = localStorage.getItem('mtzAccent');
 if (savedAccent) document.documentElement.style.setProperty('--accent', savedAccent);
 applyLang(); renderRecent();
+
+// ---- v1.2 Apply / System / Lock / Live wallpaper ----
+function goPage(name){document.querySelectorAll('nav button').forEach(function(x){x.classList.toggle('on',x.dataset.page===name);});
+ document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on');});
+ $('page-'+name).classList.add('on');window.scrollTo(0,0);}
+$('gearBtn').onclick=function(){goPage('settings');};
+function bytesB64(bytes){var bin='',chunk=0x8000;
+ for(var i=0;i<bytes.length;i+=chunk)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+chunk));
+ return btoa(bin);}
+function wallEntry(){var imgs=state.entries.filter(function(e){return isImage(e.name);});
+ return imgs.find(function(e){return /wallpaper/i.test(e.name)&&!/lock/i.test(e.name);})||imgs[0];}
+$('applyThemeBtn').onclick=function(){
+ if(!state.entries.length)return toast(lang()==='bn'?'আগে MTZ ইমপোর্ট করো':'Import an MTZ first');
+ var base=(state.fileName||'theme.mtz').replace(/\.mtz$/i,'')+'-CTH.mtz';
+ var bytes=MtzZip.writeZip(currentEntries());
+ if(window.AndroidBridge&&AndroidBridge.applyTheme)AndroidBridge.applyTheme(base,bytesB64(bytes));
+ else{saveBytes(base,bytes);toast('Saved — import it in the Themes app');}};
+function applyWall(target){var w=wallEntry();
+ if(!w)return toast(lang()==='bn'?'ওয়ালপেপার পাওয়া যায়নি':'No wallpaper found');
+ if(window.AndroidBridge&&AndroidBridge.applyWallpaper)AndroidBridge.applyWallpaper(bytesB64(w.data),target);
+ else{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([w.data],{type:mime(w.name)}));
+  a.download='wallpaper.jpg';a.click();toast('Wallpaper downloaded');}}
+$('applyWallHome').onclick=function(){applyWall('home');};
+$('applyWallLock').onclick=function(){applyWall('lock');};
+$('applyWallBoth').onclick=function(){applyWall('both');};
+$('addWallFile').onchange=function(){replaceEntry(function(e){return /wallpaper/i.test(e.name)&&!/lock/i.test(e.name)&&isImage(e.name);},
+ 'wallpaper/default_wallpaper.jpg',this.files[0]);};
+$('addLockFile').onchange=function(){replaceEntry(function(e){return /lock/i.test(e.name)&&isImage(e.name);},
+ 'wallpaper/lockscreen_wallpaper.jpg',this.files[0]);};
+$('bumpBtn').onclick=function(){var v=parseFloat($('fVersion').value)||1;
+ $('fVersion').value=(Math.round((v+0.1)*10)/10).toFixed(1);toast('Version '+$('fVersion').value);};
+$('addFile').onchange=async function(){var f=this.files[0];if(!f)return;
+ var data=new Uint8Array(await f.arrayBuffer());
+ var ex=state.entries.find(function(e){return e.name===f.name;});
+ if(ex)ex.data=data;else state.entries.push({name:f.name,data:data});
+ renderAll();toast('Added: '+f.name);};
+$('deleteSelBtn').onclick=function(){if(!state.selected)return toast('Select a file first');
+ if(!confirm('Delete '+state.selected+'?'))return;
+ state.entries=state.entries.filter(function(e){return e.name!==state.selected;});
+ state.selected='';renderAll();toast('Deleted');};
+$('renameSelBtn').onclick=function(){if(!state.selected)return toast('Select a file first');
+ var n=prompt('New path/name',state.selected);if(!n)return;
+ var e=state.entries.find(function(x){return x.name===state.selected;});
+ if(e){e.name=n;state.selected=n;}renderAll();toast('Renamed: '+n);};
+$('liveWallBtn').onclick=function(){
+ if(window.AndroidBridge&&AndroidBridge.setLiveWallpaper)AndroidBridge.setLiveWallpaper();
+ else toast(lang()==='bn'?'লাইভ ওয়ালপেপার শুধু Android অ্যাপে':'Live wallpaper needs the Android app');};
+$('sysThemesBtn').onclick=function(){$('openThemes').click();};
+$('sysSettingsBtn').onclick=function(){$('appSettingsBtn').click();};
+if(window.AndroidBridge&&AndroidBridge.deviceInfo){try{var sd=JSON.parse(AndroidBridge.deviceInfo());
+ $('sysInfo').innerHTML='<b>'+sd.brand+' '+sd.model+'</b><br>Android '+sd.android+' · SDK '+sd.sdk+'<br>Fullscreen locked portrait · v'+sd.version;}catch(e){}}
+else $('sysInfo').textContent='Browser mode · CTH MTZ Tester v'+APP_VERSION;
+
+// live canvas preview animation
+(function(){var cv=$('liveCanvas');if(!cv)return;var ctx=cv.getContext('2d');var t=0;
+ var stars=[];for(var i=0;i<70;i++)stars.push({x:Math.random(),y:Math.random(),s:Math.random()*2+0.6});
+ function proj(x,y,z,cx,cy,sc){var ay=t*0.7,ax=-0.45+Math.sin(t*0.4)*0.18;
+  var x1=x*Math.cos(ay)+z*Math.sin(ay),z1=-x*Math.sin(ay)+z*Math.cos(ay);
+  var y1=y*Math.cos(ax)-z1*Math.sin(ax),z2=y*Math.sin(ax)+z1*Math.cos(ax);
+  var f=3.2/(3.2+z2);return[cx+x1*sc*f,cy+y1*sc*f];}
+ function frame(){t+=0.033;var w=cv.width,h=cv.height;
+  var g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#0a1428');g.addColorStop(1,'#070b12');
+  ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='rgba(0,229,255,.8)';
+  stars.forEach(function(s){var y=((s.y-t*0.01)%1+1)%1;ctx.beginPath();ctx.arc(s.x*w,y*h,s.s,0,7);ctx.fill();});
+  var cx=w/2,cy=h*0.46,sc=w*0.20;
+  ctx.strokeStyle='rgba(0,229,255,.35)';ctx.lineWidth=2;
+  for(var r=0;r<3;r++){ctx.beginPath();ctx.ellipse(cx,cy,sc*(1.3+r*0.3),sc*(0.42+r*0.1),0,0,7);ctx.stroke();}
+  var v=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+  var pts=v.map(function(p){return proj(p[0],p[1],p[2],cx,cy,sc);});
+  var edges=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  ctx.lineWidth=3;edges.forEach(function(e,i){ctx.strokeStyle=i%2?'#00e5ff':'#ff8c00';
+   ctx.beginPath();ctx.moveTo(pts[e[0]][0],pts[e[0]][1]);ctx.lineTo(pts[e[1]][0],pts[e[1]][1]);ctx.stroke();});
+  ctx.fillStyle='#fff';pts.forEach(function(p){ctx.beginPath();ctx.arc(p[0],p[1],4,0,7);ctx.fill();});
+  ctx.fillStyle='rgba(255,255,255,.85)';ctx.textAlign='center';ctx.font='bold 20px system-ui';
+  ctx.fillText('CTH HOLOGRAM',cx,h*0.88);
+  if(!document.body.classList.contains('noanim'))requestAnimationFrame(frame);}
+ frame();})();
+
+// PIN + biometric app lock (salted SHA-256 hash in localStorage)
+var pinEntry='';
+async function sha256(txt){var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));
+ return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('');}
+function lockEnabled(){return localStorage.getItem('mtzLockOn')==='1'&&!!localStorage.getItem('mtzPinHash');}
+function showLock(){if(!lockEnabled())return;pinEntry='';drawPin();$('lock').classList.add('on');}
+function hideLock(){$('lock').classList.remove('on');pinEntry='';}
+function drawPin(){var n=pinEntry.length;$('pinDots').textContent='●'.repeat(n)+'○'.repeat(Math.max(0,4-n));}
+(function(){var pad=$('pinPad');['1','2','3','4','5','6','7','8','9','C','0','⌫'].forEach(function(k){
+ var b=document.createElement('button');b.textContent=k;
+ b.onclick=async function(){if(k==='C')pinEntry='';else if(k==='⌫')pinEntry=pinEntry.slice(0,-1);
+  else if(pinEntry.length<8)pinEntry+=k;drawPin();
+  if(pinEntry.length>=4){var h=await sha256('cth-mtz-'+pinEntry);
+   if(h===localStorage.getItem('mtzPinHash')){hideLock();toast('Unlocked ✅');}
+   else if(pinEntry.length>=8||(pinEntry.length>=4&&localStorage.getItem('mtzPinLen')==pinEntry.length)){
+    pinEntry='';drawPin();toast('❌ Wrong PIN');}}};
+ pad.appendChild(b);});})();
+window.__bioResult=function(ok){if(ok){hideLock();toast('Unlocked ✅');}};
+$('bioBtn').onclick=function(){if(window.AndroidBridge&&AndroidBridge.biometricUnlock)AndroidBridge.biometricUnlock();
+ else toast('Biometric needs the Android app');};
+$('lockToggle').checked=lockEnabled();
+$('bioToggle').checked=localStorage.getItem('mtzBio')!=='0';
+$('autoLockToggle').checked=localStorage.getItem('mtzAutoLock')!=='0';
+$('lockToggle').onchange=function(){localStorage.setItem('mtzLockOn',this.checked?'1':'0');
+ if(this.checked&&!localStorage.getItem('mtzPinHash'))toast('আগে PIN সেট করো');};
+$('bioToggle').onchange=function(){localStorage.setItem('mtzBio',this.checked?'1':'0');};
+$('autoLockToggle').onchange=function(){localStorage.setItem('mtzAutoLock',this.checked?'1':'0');};
+$('setPinBtn').onclick=async function(){var pin=$('newPin').value.trim();
+ if(!/^\d{4,8}$/.test(pin))return toast('PIN 4-8 সংখ্যা দাও');
+ localStorage.setItem('mtzPinHash',await sha256('cth-mtz-'+pin));
+ localStorage.setItem('mtzPinLen',String(pin.length));
+ localStorage.setItem('mtzLockOn','1');$('lockToggle').checked=true;$('newPin').value='';
+ toast('PIN সেট হয়েছে ✅');};
+$('removePinBtn').onclick=function(){localStorage.removeItem('mtzPinHash');
+ localStorage.setItem('mtzLockOn','0');$('lockToggle').checked=false;hideLock();toast('PIN সরানো হয়েছে');};
+$('lockNowBtn').onclick=function(){if(lockEnabled())showLock();else toast('আগে PIN সেট করো');};
+window.__onResume=function(){if(localStorage.getItem('mtzAutoLock')!=='0')showLock();};
+showLock();

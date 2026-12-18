@@ -60,15 +60,39 @@ body.noanim *,body.noanim *:before{animation:none!important;transition:none!impo
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .switch{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
 pre.log{white-space:pre-wrap;word-break:break-all;background:#05080d;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:11px;max-height:180px;overflow:auto}
+.gear{margin-left:auto;width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:22px;cursor:pointer}
+.btn.big{width:100%;padding:16px;font-size:16px;background:linear-gradient(90deg,var(--accent),#00b8d9);box-shadow:0 10px 26px rgba(255,106,0,.35)}
+#lock{position:fixed;inset:0;z-index:50;background:radial-gradient(700px 420px at 50% 0%,rgba(0,229,255,.25),transparent),#070b12;display:none;place-items:center;padding:20px}
+#lock.on{display:grid}.lockbox{width:100%;max-width:340px;text-align:center}
+.pinDots{font-size:30px;letter-spacing:12px;margin:14px 0;min-height:40px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.pad button{padding:16px;font-size:20px;font-weight:800;border-radius:16px;border:1px solid var(--line);background:var(--card2);color:var(--text);cursor:pointer}
+canvas.live{width:100%;height:220px;border-radius:14px;background:#070b12;display:block}
 </style></head><body>
+<div id="lock"><div class="lockbox"><div class="mark" style="margin:auto">M</div>
+<h2>🔒 CTH MTZ Tester</h2><p class="muted">PIN দাও অথবা ফিঙ্গারপ্রিন্ট ব্যবহার করো</p>
+<div class="pinDots" id="pinDots">○○○○</div><div class="pad" id="pinPad"></div>
+<button class="btn ghost" id="bioBtn" style="margin-top:14px">👆 Biometric unlock</button></div></div>
 <header><div class="logo"><div class="mark">M</div><div>
-<h1>CTH MTZ Tester</h1><div class="sub">MEHEBUB HASAN SHIMUL · CYBER TEAM HELP · v1.1.0</div>
-</div></div></header>
+<h1>CTH MTZ Tester</h1><div class="sub">MEHEBUB HASAN SHIMUL · CYBER TEAM HELP · v1.2.0</div>
+</div><button class="gear" id="gearBtn" title="Settings">⚙️</button></div></header>
 <main>
 <section class="page on" id="page-home">
+ <div class="card"><h2>🚀 Apply</h2>
+  <button class="btn big" id="applyThemeBtn">▶️ Apply Theme (export + Themes import)</button>
+  <div class="row" style="margin-top:10px">
+   <button class="btn" id="applyWallHome">🖼️ Wallpaper: Home</button>
+   <button class="btn ghost" id="applyWallLock">🔒 Wallpaper: Lock</button>
+   <button class="btn ghost" id="applyWallBoth">✨ Wallpaper: Both</button>
+  </div>
+  <label class="btn ghost" for="addWallFile" style="margin-top:6px">➕ MTZ-তে ওয়ালপেপার যোগ করো</label>
+  <input id="addWallFile" type="file" accept="image/*" hidden>
+  <label class="btn ghost" for="addLockFile">➕ লকস্ক্রিন ওয়ালপেপার যোগ করো</label>
+  <input id="addLockFile" type="file" accept="image/*" hidden>
+  <p class="muted">Apply Theme: পরিবর্তিত .mtz Downloads-এ সেভ হয়ে Themes import খুলবে। Wallpaper সরাসরি ফোনে লাগবে।</p>
+ </div>
  <div class="card"><div class="holo"><div class="cube"><i>M</i><i>◆</i><i>MTZ</i><i>◆</i><i>CTH</i><i>◆</i></div>
  <div><h2 style="margin:0">3D Hologram Theme Lab</h2><p class="muted" style="margin:6px 0 0">MIUI / HyperOS theme preview, edit &amp; background export — animated hologram UI.</p><div class="ring"></div>
- <span class="pill">v1.1.0</span><span class="pill">Background export</span><span class="pill">On-device</span></div></div></div>
+ <span class="pill">v1.2.0</span><span class="pill">Background export</span><span class="pill">On-device</span></div></div></div>
  <div class="card"><h2 data-i="import">📥 MTZ ফাইল ইমপোর্ট</h2>
   <p class="muted" data-i="importSub">MIUI/HyperOS থিম (.mtz) খুলে প্রিভিউ, এডিট ও এক্সপোর্ট করো। ফাইল ফোনেই থাকে, কোথাও আপলোড হয় না।</p>
   <label class="btn" for="mtzFile" data-i="choose">MTZ বেছে নাও</label>
@@ -101,6 +125,13 @@ pre.log{white-space:pre-wrap;word-break:break-all;background:#05080d;border:1px 
   <div class="row" style="margin-top:12px">
    <button class="btn" id="exportBtn" data-i="export">💾 পরিবর্তিত MTZ এক্সপোর্ট</button>
    <button class="btn ghost" id="backupBtn" data-i="backup">অরিজিনাল ব্যাকআপ</button>
+  </div>
+  <div class="row">
+   <button class="btn ghost" id="bumpBtn">⬆️ Version +0.1</button>
+   <label class="btn ghost" for="addFile">➕ যেকোনো ফাইল যোগ</label>
+   <input id="addFile" type="file" hidden>
+   <button class="btn ghost" id="deleteSelBtn">🗑️ সিলেক্ট ফাইল মুছো</button>
+   <button class="btn ghost" id="renameSelBtn">✏️ সিলেক্ট ফাইল rename</button>
   </div><p class="muted" data-i="exportNote">এক্সপোর্ট Downloads ফোল্ডারে সেভ হবে (অ্যাপে) অথবা ডাউনলোড হবে (ব্রাউজারে)।</p>
  </div>
  <div class="card"><h2 data-i="contents">📂 ফাইলের ভিতরে যা আছে</h2>
@@ -117,7 +148,35 @@ pre.log{white-space:pre-wrap;word-break:break-all;background:#05080d;border:1px 
  </div>
 </section>
 
+<section class="page" id="page-system">
+ <div class="card"><h2>🌌 Live Animation Wallpaper</h2>
+  <canvas class="live" id="liveCanvas" width="640" height="440"></canvas>
+  <button class="btn big" id="liveWallBtn" style="margin-top:12px">🌌 Set Live Wallpaper</button>
+  <p class="muted">3D হলোগ্রাম কিউব, রিং আর পার্টিকল অ্যানিমেশন — টাচ করলে রিপল হবে।</p>
+ </div>
+ <div class="card"><h2>🔐 App Lock (System)</h2>
+  <div class="switch"><span>PIN লক চালু</span><input type="checkbox" id="lockToggle"></div>
+  <label>নতুন PIN (4-8 সংখ্যা)</label><input type="text" id="newPin" inputmode="numeric" maxlength="8" placeholder="••••">
+  <div class="row" style="margin-top:10px"><button class="btn" id="setPinBtn">PIN সেট করো</button>
+  <button class="btn ghost" id="removePinBtn">PIN সরাও</button>
+  <button class="btn ghost" id="lockNowBtn">এখনই লক করো</button></div>
+  <div class="switch"><span>Biometric unlock</span><input type="checkbox" id="bioToggle" checked></div>
+  <div class="switch"><span>অ্যাপে ফিরলেই লক</span><input type="checkbox" id="autoLockToggle" checked></div>
+ </div>
+ <div class="card"><h2>📱 System</h2><div id="sysInfo" class="muted">—</div>
+  <div class="row" style="margin-top:10px">
+   <button class="btn ghost" id="sysThemesBtn">Themes অ্যাপ</button>
+   <button class="btn ghost" id="sysSettingsBtn">App settings</button>
+  </div>
+ </div>
+</section>
+
 <section class="page" id="page-settings">
+ <div class="card"><h2>🔄 অ্যাপ আপডেট / App Update</h2>
+  <p class="muted">বর্তমান ভার্সন v1.2.0 · GitHub Release থেকে নতুন APK চেক হবে (ইন্টারনেট লাগবে)।</p>
+  <button class="btn big" id="updateBtn2">🔄 আপডেট চেক করো</button>
+  <div id="updateInfo2" class="muted" style="margin-top:8px">এখনো চেক হয়নি</div>
+ </div>
  <div class="card"><h2 data-i="settings">⚙️ সেটিংস</h2>
   <label data-i="lang">ভাষা / Language</label>
   <select id="langSel"><option value="bn">বাংলা</option><option value="en">English</option></select>
@@ -145,7 +204,7 @@ pre.log{white-space:pre-wrap;word-break:break-all;background:#05080d;border:1px 
   <pre class="log" id="logBox" style="display:none"></pre>
  </div>
  <div class="card"><h2 data-i="developer">👨‍💻 ডেভেলপার</h2>
-  <p class="muted"><b>MEHEBUB HASAN SHIMUL</b><br>CYBER TEAM HELP<br>CTH MTZ Tester v1.1.0 — original app, no copied code or assets.</p>
+  <p class="muted"><b>MEHEBUB HASAN SHIMUL</b><br>CYBER TEAM HELP<br>CTH MTZ Tester v1.2.0 — original app, no copied code or assets.</p>
   <button class="btn ghost" id="updateBtn" data-i="update">আপডেট চেক</button>
   <div id="updateInfo" class="muted"></div><button class="btn" id="downloadUpdateBtn" style="display:none">⬇️ আপডেট ডাউনলোড</button>
  </div>
@@ -155,6 +214,7 @@ pre.log{white-space:pre-wrap;word-break:break-all;background:#05080d;border:1px 
  <button data-page="home" class="on">🏠 <span data-i="nHome">হোম</span></button>
  <button data-page="edit">✏️ <span data-i="nEdit">এডিট</span></button>
  <button data-page="guide">📱 <span data-i="nGuide">গাইড</span></button>
+ <button data-page="system">🌌 <span>System</span></button>
  <button data-page="settings">⚙️ <span data-i="nSettings">সেটিংস</span></button>
 </nav>
 <div id="toast"></div>

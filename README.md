@@ -3,6 +3,17 @@
 Original MIUI/HyperOS theme (.mtz) tester/editor by **MEHEBUB HASAN SHIMUL · CYBER TEAM HELP**.
 Built from scratch — no copied code or assets from any other app.
 
+## v1.2.0
+- Apply button: export modified .mtz + open Themes import (FileProvider), saved to Downloads
+- Apply wallpaper directly (WallpaperManager): Home / Lock / Both
+- Add home + lockscreen wallpaper into the .mtz; expanded edit: version bump,
+  add any file, delete/rename selected entry
+- Fullscreen immersive locked-portrait mobile view, header settings (gear) button
+- System tab: live animation wallpaper (Android WallpaperService canvas hologram
+  cube/rings/particles, touch ripple) set from app, PIN + biometric app lock,
+  auto-lock on return
+- Stronger gradient pro design
+
 ## v1.1.0
 - 3D hologram animated UI (cube, scan ring, glass cards), animation toggle + reduced-motion respect
 - Background export: foreground service with progress notification + Stop, keeps working in background

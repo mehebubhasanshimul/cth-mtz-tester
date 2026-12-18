@@ -20,6 +20,12 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import android.app.WallpaperManager
+import android.content.ComponentName
+import android.graphics.BitmapFactory
+import android.view.View
+import android.view.WindowManager
+import androidx.core.content.FileProvider
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
@@ -32,6 +38,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        immersive()
         web = WebView(this); setContentView(web)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
@@ -52,7 +59,7 @@ class MainActivity : Activity() {
         }
         web.addJavascriptInterface(Bridge(), "AndroidBridge")
         web.loadUrl("file:///android_asset/index.html")
-        log("app started v1.1.0")
+        log("app started v1.2.0")
     }
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -62,6 +69,17 @@ class MainActivity : Activity() {
             fileCallback?.onReceiveValue(uris); fileCallback = null
         }
     }
+    private fun immersive() {
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+            or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            or View.SYSTEM_UI_FLAG_LAYOUT_STABLE)
+    }
+    override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) immersive() }
+    override fun onResume() { super.onResume(); immersive()
+        if (::web.isInitialized) web.evaluateJavascript("window.__onResume&&window.__onResume()", null) }
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() { if (web.canGoBack()) web.goBack() else super.onBackPressed() }
 
@@ -77,13 +95,13 @@ class MainActivity : Activity() {
         Build.VERSION.SDK_INT < 23 || checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
 
     inner class Bridge {
-        @JavascriptInterface fun appVersion(): String = "1.1.0"
+        @JavascriptInterface fun appVersion(): String = "1.2.0"
         @JavascriptInterface fun deviceInfo(): String {
             val o = JSONObject()
             o.put("model", Build.MODEL); o.put("brand", Build.BRAND)
             o.put("android", Build.VERSION.RELEASE); o.put("sdk", Build.VERSION.SDK_INT)
             o.put("webview", try { WebView.getCurrentWebViewPackage()?.versionName ?: "?" } catch (e: Exception) { "?" })
-            o.put("package", packageName); o.put("version", "1.1.0")
+            o.put("package", packageName); o.put("version", "1.2.0")
             return o.toString()
         }
         @JavascriptInterface fun permissionStatus(): String {
@@ -166,6 +184,94 @@ class MainActivity : Activity() {
                 if (intent != null) startActivity(intent)
                 else toast("Themes app not found on this phone")
             }
+        }
+        @JavascriptInterface fun applyWallpaper(base64: String, target: String) {
+            Thread { try {
+                val bytes = Base64.decode(base64, Base64.DEFAULT)
+                val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    ?: throw Exception("Invalid image")
+                val wm = WallpaperManager.getInstance(this@MainActivity)
+                if (Build.VERSION.SDK_INT >= 24) {
+                    val flags = when (target) {
+                        "lock" -> WallpaperManager.FLAG_LOCK
+                        "both" -> WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
+                        else -> WallpaperManager.FLAG_SYSTEM }
+                    wm.setBitmap(bmp, null, true, flags)
+                } else wm.setBitmap(bmp)
+                log("wallpaper applied $target")
+                runOnUiThread { toast("Wallpaper applied ($target) ✅") }
+            } catch (e: Exception) { log("wallpaper failed ${e.message}")
+                runOnUiThread { toast("Wallpaper failed: ${e.message}") } } }.start()
+        }
+        @JavascriptInterface fun applyTheme(name: String, base64: String) {
+            Thread { try {
+                val bytes = Base64.decode(base64, Base64.DEFAULT)
+                writeDownloads(name, bytes)
+                val f = File(cacheDir, name); f.writeBytes(bytes)
+                val uri = FileProvider.getUriForFile(this@MainActivity,
+                    "com.cyberteamhelp.mtztester.fileprovider", f)
+                log("apply theme $name ${bytes.size}")
+                runOnUiThread {
+                    val view = Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(uri, "application/octet-stream")
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                    try { startActivity(Intent.createChooser(view, "Import theme with")) }
+                    catch (e: Exception) { openThemes(); toast("Saved to Downloads — import from Themes app") }
+                }
+            } catch (e: Exception) { log("apply failed ${e.message}")
+                runOnUiThread { toast("Apply failed: ${e.message}") } } }.start()
+        }
+        @JavascriptInterface fun setLiveWallpaper() {
+            runOnUiThread { try {
+                val intent = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(
+                    WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                    ComponentName(this@MainActivity, HoloWallpaperService::class.java))
+                startActivity(intent)
+            } catch (e: Exception) { try {
+                startActivity(Intent(WallpaperManager.ACTION_SET_WALLPAPER))
+            } catch (e2: Exception) { toast("Live wallpaper picker not available") } } }
+        }
+        @JavascriptInterface fun biometricUnlock() {
+            runOnUiThread {
+                if (Build.VERSION.SDK_INT < 28) {
+                    web.evaluateJavascript("window.__bioResult&&window.__bioResult(false,'not supported')", null)
+                    return@runOnUiThread }
+                try {
+                    val prompt = android.hardware.biometrics.BiometricPrompt.Builder(this@MainActivity)
+                        .setTitle("CTH MTZ Tester unlock")
+                        .setSubtitle("Use fingerprint / face to unlock")
+                        .setNegativeButton("Use PIN", mainExecutor) { _, _ ->
+                            web.evaluateJavascript("window.__bioResult&&window.__bioResult(false,'cancelled')", null) }
+                        .build()
+                    prompt.authenticate(android.os.CancellationSignal(), mainExecutor,
+                        object : android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                            override fun onAuthenticationSucceeded(r: android.hardware.biometrics.BiometricPrompt.AuthenticationResult?) {
+                                web.evaluateJavascript("window.__bioResult&&window.__bioResult(true,'ok')", null) }
+                            override fun onAuthenticationError(code: Int, msg: CharSequence?) {
+                                web.evaluateJavascript("window.__bioResult&&window.__bioResult(false,'error')", null) }
+                        })
+                } catch (e: Exception) {
+                    web.evaluateJavascript("window.__bioResult&&window.__bioResult(false,'error')", null) }
+            }
+        }
+        @JavascriptInterface fun checkUpdate() {
+            Thread { try {
+                val url = java.net.URL("https://api.github.com/repos/mehebubhasanshimul/cth-mtz-tester/releases/latest")
+                val conn = url.openConnection() as java.net.HttpURLConnection
+                conn.connectTimeout = 12000; conn.readTimeout = 12000
+                conn.setRequestProperty("Accept", "application/vnd.github+json")
+                conn.setRequestProperty("User-Agent", "CTH-MTZ-Tester")
+                val code = conn.responseCode
+                val body = (if (code in 200..299) conn.inputStream else conn.errorStream)
+                    ?.bufferedReader()?.readText() ?: ""
+                log("update check HTTP $code")
+                val payload = org.json.JSONObject().put("status", code).put("body", body).toString()
+                runOnUiThread { web.evaluateJavascript(
+                    "window.__updateResult&&window.__updateResult(" + org.json.JSONObject.quote(payload) + ")", null) }
+            } catch (e: Exception) { log("update check failed ${e.message}")
+                val payload = org.json.JSONObject().put("status", 0).put("error", e.message ?: "network").toString()
+                runOnUiThread { web.evaluateJavascript(
+                    "window.__updateResult&&window.__updateResult(" + org.json.JSONObject.quote(payload) + ")", null) } } }.start()
         }
         @JavascriptInterface fun getLogs(): String = logs.joinToString("\n")
         @JavascriptInterface fun clearCache() {
