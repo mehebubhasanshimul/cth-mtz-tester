@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="bn"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>CTH MTZ Tester</title>
 <style>
 :root{--accent:#ff6a00;--bg:#0d1117;--card:#171d27;--card2:#1f2836;--text:#f2f5f9;--muted:#9fb0c3;--line:#2a3648;--ok:#2ecc71}
@@ -67,13 +67,34 @@ pre.log{white-space:pre-wrap;word-break:break-all;background:#05080d;border:1px 
 .pinDots{font-size:30px;letter-spacing:12px;margin:14px 0;min-height:40px}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.pad button{padding:16px;font-size:20px;font-weight:800;border-radius:16px;border:1px solid var(--line);background:var(--card2);color:var(--text);cursor:pointer}
 canvas.live{width:100%;height:220px;border-radius:14px;background:#070b12;display:block}
+
+/* v1.3 premium fresh full-screen fit */
+:root{--navH:74px;--safeB:env(safe-area-inset-bottom,0px);--safeT:env(safe-area-inset-top,0px)}
+html{height:100%;width:100%}
+body{min-height:100dvh;width:100%;overflow-x:hidden;padding-bottom:calc(var(--navH) + var(--safeB) + 18px);background:radial-gradient(820px 460px at 85% -8%,rgba(0,229,255,.20),transparent 60%),radial-gradient(680px 420px at -10% 0%,rgba(255,122,0,.24),transparent 60%),linear-gradient(180deg,#0b1220,#080d16)}
+header{position:sticky;top:0;z-index:15;padding:calc(12px + var(--safeT)) 14px 12px;background:rgba(10,16,28,.88);backdrop-filter:blur(18px)}
+main{width:100%;max-width:840px;padding:12px 12px 8px}
+.card{border-radius:22px;padding:16px;margin-bottom:12px;border-color:rgba(130,170,220,.20)}
+.card h2{font-size:17px;letter-spacing:.1px}
+.btn{min-height:50px;padding:13px 16px;border-radius:15px;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center}
+.btn.big{min-height:58px;font-size:16px}
+label.btn{margin:4px 4px 4px 0}
+.row{gap:9px}.row .btn,.row label.btn{flex:1 1 140px}
+nav{position:fixed!important;left:0;right:0;bottom:0;z-index:20;height:calc(var(--navH) + var(--safeB));padding:6px 6px calc(6px + var(--safeB));gap:4px;background:rgba(9,14,24,.96);backdrop-filter:blur(20px);border-top:1px solid rgba(130,170,220,.22);box-shadow:0 -10px 30px rgba(0,0,0,.38)}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:16px;padding:7px 2px;font-size:12.5px;line-height:1.1;min-width:0}
+nav button .ic{font-size:21px;line-height:1}
+nav button.on{background:linear-gradient(145deg,rgba(255,122,0,.24),rgba(0,184,217,.18));color:#fff;box-shadow:inset 0 0 0 1px rgba(255,170,80,.35)}
+#toast{bottom:calc(var(--navH) + var(--safeB) + 14px)}
+#applyStatus{display:none;margin-top:12px;padding:12px 14px;border-radius:15px;background:rgba(0,184,217,.12);border:1px solid rgba(0,229,255,.35);font-size:14px;line-height:1.55}
+#applyStatus.err{background:rgba(255,70,70,.12);border-color:rgba(255,100,100,.4)}
+@media(max-width:380px){main{padding:10px 10px 6px}.card{padding:14px}h1{font-size:19px}.mark{width:46px;height:46px}nav button{font-size:11.5px}nav button .ic{font-size:19px}.btn{font-size:14px;padding:12px 12px}}
 </style></head><body>
 <div id="lock"><div class="lockbox"><div class="mark" style="margin:auto">M</div>
 <h2>🔒 CTH MTZ Tester</h2><p class="muted">PIN দাও অথবা ফিঙ্গারপ্রিন্ট ব্যবহার করো</p>
 <div class="pinDots" id="pinDots">○○○○</div><div class="pad" id="pinPad"></div>
 <button class="btn ghost" id="bioBtn" style="margin-top:14px">👆 Biometric unlock</button></div></div>
 <header><div class="logo"><div class="mark">M</div><div>
-<h1>CTH MTZ Tester</h1><div class="sub">MEHEBUB HASAN SHIMUL · CYBER TEAM HELP · v1.2.0</div>
+<h1>CTH MTZ Tester</h1><div class="sub">MEHEBUB HASAN SHIMUL · CYBER TEAM HELP · v1.3.0</div>
 </div><button class="gear" id="gearBtn" title="Settings">⚙️</button></div></header>
 <main>
 <section class="page on" id="page-home">
@@ -88,11 +109,17 @@ canvas.live{width:100%;height:220px;border-radius:14px;background:#070b12;displa
   <input id="addWallFile" type="file" accept="image/*" hidden>
   <label class="btn ghost" for="addLockFile">➕ লকস্ক্রিন ওয়ালপেপার যোগ করো</label>
   <input id="addLockFile" type="file" accept="image/*" hidden>
-  <p class="muted">Apply Theme: পরিবর্তিত .mtz Downloads-এ সেভ হয়ে Themes import খুলবে। Wallpaper সরাসরি ফোনে লাগবে।</p>
+  <div class="row" style="margin-top:8px">
+   <button class="btn ghost" id="shareThemeBtn">↗️ Share / Open file</button>
+   <button class="btn ghost" id="openDownloadsBtn">📁 Downloads খোলো</button>
+   <button class="btn ghost" id="openThemes2">🎨 Themes অ্যাপ</button>
+  </div>
+  <div id="applyStatus"></div>
+  <p class="muted">Apply Theme: পরিবর্তিত .mtz Downloads-এ সেভ হয়ে Themes import খুলবে। Themes না খুললে Share/Open file বা Downloads থেকে ফাইলটা Themes অ্যাপে Import করো। Wallpaper সরাসরি ফোনে লাগবে।</p>
  </div>
  <div class="card"><div class="holo"><div class="cube"><i>M</i><i>◆</i><i>MTZ</i><i>◆</i><i>CTH</i><i>◆</i></div>
  <div><h2 style="margin:0">3D Hologram Theme Lab</h2><p class="muted" style="margin:6px 0 0">MIUI / HyperOS theme preview, edit &amp; background export — animated hologram UI.</p><div class="ring"></div>
- <span class="pill">v1.2.0</span><span class="pill">Background export</span><span class="pill">On-device</span></div></div></div>
+ <span class="pill">v1.3.0</span><span class="pill">Background export</span><span class="pill">On-device</span></div></div></div>
  <div class="card"><h2 data-i="import">📥 MTZ ফাইল ইমপোর্ট</h2>
   <p class="muted" data-i="importSub">MIUI/HyperOS থিম (.mtz) খুলে প্রিভিউ, এডিট ও এক্সপোর্ট করো। ফাইল ফোনেই থাকে, কোথাও আপলোড হয় না।</p>
   <label class="btn" for="mtzFile" data-i="choose">MTZ বেছে নাও</label>
@@ -173,7 +200,7 @@ canvas.live{width:100%;height:220px;border-radius:14px;background:#070b12;displa
 
 <section class="page" id="page-settings">
  <div class="card"><h2>🔄 অ্যাপ আপডেট / App Update</h2>
-  <p class="muted">বর্তমান ভার্সন v1.2.0 · GitHub Release থেকে নতুন APK চেক হবে (ইন্টারনেট লাগবে)।</p>
+  <p class="muted">বর্তমান ভার্সন v1.3.0 · GitHub Release থেকে নতুন APK চেক হবে (ইন্টারনেট লাগবে)।</p>
   <button class="btn big" id="updateBtn2">🔄 আপডেট চেক করো</button>
   <div id="updateInfo2" class="muted" style="margin-top:8px">এখনো চেক হয়নি</div>
  </div>
@@ -204,18 +231,18 @@ canvas.live{width:100%;height:220px;border-radius:14px;background:#070b12;displa
   <pre class="log" id="logBox" style="display:none"></pre>
  </div>
  <div class="card"><h2 data-i="developer">👨‍💻 ডেভেলপার</h2>
-  <p class="muted"><b>MEHEBUB HASAN SHIMUL</b><br>CYBER TEAM HELP<br>CTH MTZ Tester v1.2.0 — original app, no copied code or assets.</p>
+  <p class="muted"><b>MEHEBUB HASAN SHIMUL</b><br>CYBER TEAM HELP<br>CTH MTZ Tester v1.3.0 — original app, no copied code or assets.</p>
   <button class="btn ghost" id="updateBtn" data-i="update">আপডেট চেক</button>
   <div id="updateInfo" class="muted"></div><button class="btn" id="downloadUpdateBtn" style="display:none">⬇️ আপডেট ডাউনলোড</button>
  </div>
 </section>
 </main>
 <nav>
- <button data-page="home" class="on">🏠 <span data-i="nHome">হোম</span></button>
- <button data-page="edit">✏️ <span data-i="nEdit">এডিট</span></button>
- <button data-page="guide">📱 <span data-i="nGuide">গাইড</span></button>
- <button data-page="system">🌌 <span>System</span></button>
- <button data-page="settings">⚙️ <span data-i="nSettings">সেটিংস</span></button>
+ <button data-page="home" class="on"><span class="ic">🏠</span><span data-i="nHome">হোম</span></button>
+ <button data-page="edit"><span class="ic">✏️</span><span data-i="nEdit">এডিট</span></button>
+ <button data-page="guide"><span class="ic">📱</span><span data-i="nGuide">গাইড</span></button>
+ <button data-page="system"><span class="ic">🌌</span><span>System</span></button>
+ <button data-page="settings"><span class="ic">⚙️</span><span data-i="nSettings">সেটিংস</span></button>
 </nav>
 <div id="toast"></div>
 <script src="zip.js"></script>

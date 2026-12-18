@@ -3,6 +3,13 @@
 Original MIUI/HyperOS theme (.mtz) tester/editor by **MEHEBUB HASAN SHIMUL · CYBER TEAM HELP**.
 Built from scratch — no copied code or assets from any other app.
 
+## v1.3.0
+- Premium fresh design, proper tall bottom tab bar (icon + label, active pill,
+  safe-area aware), full-screen fit on all phone sizes — no black strip below tabs
+- Apply fixed: saves fresh .mtz to Downloads, tries Xiaomi Themes directly,
+  then system chooser, then opens Themes; clear in-app status every step
+- New fallback buttons: Share / Open file, Open Downloads, Open Themes
+
 ## v1.2.0
 - Apply button: export modified .mtz + open Themes import (FileProvider), saved to Downloads
 - Apply wallpaper directly (WallpaperManager): Home / Lock / Both

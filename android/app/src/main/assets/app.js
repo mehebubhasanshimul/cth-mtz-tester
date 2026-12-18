@@ -180,7 +180,7 @@ $('openThemes').onclick = function () {
   if (window.AndroidBridge && AndroidBridge.openThemes) AndroidBridge.openThemes();
   else toast(lang() === 'bn' ? 'ফোনের Themes অ্যাপ নিজে খোলো' : 'Open the Themes app on your phone');
 };
-var APP_VERSION='1.2.0', updateUrl='';
+var APP_VERSION='1.3.0', updateUrl='';
 function cmpVer(a,b){var x=a.split('.').map(Number),y=b.split('.').map(Number);
  for(var i=0;i<3;i++){if((x[i]||0)>(y[i]||0))return 1;if((x[i]||0)<(y[i]||0))return -1;}return 0;}
 function setUpdateInfo(msg){$('updateInfo').textContent=msg;
@@ -256,7 +256,7 @@ var savedAccent = localStorage.getItem('mtzAccent');
 if (savedAccent) document.documentElement.style.setProperty('--accent', savedAccent);
 applyLang(); renderRecent();
 
-// ---- v1.2 Apply / System / Lock / Live wallpaper ----
+// ---- v1.3 Apply / System / Lock / Live wallpaper ----
 function goPage(name){document.querySelectorAll('nav button').forEach(function(x){x.classList.toggle('on',x.dataset.page===name);});
  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on');});
  $('page-'+name).classList.add('on');window.scrollTo(0,0);}
@@ -266,12 +266,27 @@ function bytesB64(bytes){var bin='',chunk=0x8000;
  return btoa(bin);}
 function wallEntry(){var imgs=state.entries.filter(function(e){return isImage(e.name);});
  return imgs.find(function(e){return /wallpaper/i.test(e.name)&&!/lock/i.test(e.name);})||imgs[0];}
+function applyStatus(msg,err){var el=$('applyStatus');if(!el)return;el.style.display='block';
+ el.className=err?'err':'';el.textContent=msg;}
+window.__applyResult=function(ok,msg){applyStatus(msg,!ok);toast(msg);};
+function themeBytes(){var base=(state.fileName||'theme.mtz').replace(/\.mtz$/i,'')+'-CTH.mtz';
+ return{name:base,bytes:MtzZip.writeZip(currentEntries())};}
 $('applyThemeBtn').onclick=function(){
- if(!state.entries.length)return toast(lang()==='bn'?'আগে MTZ ইমপোর্ট করো':'Import an MTZ first');
- var base=(state.fileName||'theme.mtz').replace(/\.mtz$/i,'')+'-CTH.mtz';
- var bytes=MtzZip.writeZip(currentEntries());
- if(window.AndroidBridge&&AndroidBridge.applyTheme)AndroidBridge.applyTheme(base,bytesB64(bytes));
- else{saveBytes(base,bytes);toast('Saved — import it in the Themes app');}};
+ if(!state.entries.length){applyStatus(lang()==='bn'?'আগে MTZ ইমপোর্ট করো, তারপর Apply দাও।':'Import an MTZ first, then tap Apply.',true);
+  return toast(lang()==='bn'?'আগে MTZ ইমপোর্ট করো':'Import an MTZ first');}
+ var t=themeBytes();
+ applyStatus(lang()==='bn'?'⏳ Apply হচ্ছে… ফাইল সেভ করে Themes খোলা হচ্ছে':'⏳ Applying… saving file and opening Themes');
+ if(window.AndroidBridge&&AndroidBridge.applyTheme)AndroidBridge.applyTheme(t.name,bytesB64(t.bytes));
+ else{saveBytes(t.name,t.bytes);applyStatus('✅ Saved: '+t.name+' — Themes অ্যাপে Import করো।');}};
+$('shareThemeBtn').onclick=function(){
+ if(!state.entries.length)return applyStatus(lang()==='bn'?'আগে MTZ ইমপোর্ট করো।':'Import an MTZ first.',true);
+ var t=themeBytes();applyStatus('⏳ Share/Open হচ্ছে…');
+ if(window.AndroidBridge&&AndroidBridge.shareTheme)AndroidBridge.shareTheme(t.name,bytesB64(t.bytes));
+ else{saveBytes(t.name,t.bytes);applyStatus('✅ Saved: '+t.name);}};
+$('openDownloadsBtn').onclick=function(){
+ if(window.AndroidBridge&&AndroidBridge.openDownloads)AndroidBridge.openDownloads();
+ else toast('Downloads folder phone-e kholo');};
+$('openThemes2').onclick=function(){$('openThemes').click();};
 function applyWall(target){var w=wallEntry();
  if(!w)return toast(lang()==='bn'?'ওয়ালপেপার পাওয়া যায়নি':'No wallpaper found');
  if(window.AndroidBridge&&AndroidBridge.applyWallpaper)AndroidBridge.applyWallpaper(bytesB64(w.data),target);

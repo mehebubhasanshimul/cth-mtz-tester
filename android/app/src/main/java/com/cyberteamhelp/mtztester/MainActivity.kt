@@ -25,6 +25,8 @@ import android.content.ComponentName
 import android.graphics.BitmapFactory
 import android.view.View
 import android.view.WindowManager
+import android.view.ViewGroup
+import android.graphics.Color
 import androidx.core.content.FileProvider
 import org.json.JSONObject
 import java.io.File
@@ -39,13 +41,20 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         immersive()
-        web = WebView(this); setContentView(web)
+        web = WebView(this)
+        web.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        web.setBackgroundColor(Color.parseColor("#080d16"))
+        setContentView(web)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.allowFileAccess = true
         web.settings.useWideViewPort = true
         web.settings.loadWithOverviewMode = false
         web.settings.textZoom = 100
+        web.settings.setSupportZoom(false); web.settings.builtInZoomControls = false
+        web.settings.displayZoomControls = false
+        web.isVerticalScrollBarEnabled = false; web.isHorizontalScrollBarEnabled = false
+        web.overScrollMode = View.OVER_SCROLL_NEVER
         web.webViewClient = WebViewClient()
         web.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(view: WebView?, callback: ValueCallback<Array<Uri>>?,
@@ -59,7 +68,7 @@ class MainActivity : Activity() {
         }
         web.addJavascriptInterface(Bridge(), "AndroidBridge")
         web.loadUrl("file:///android_asset/index.html")
-        log("app started v1.2.0")
+        log("app started v1.3.0")
     }
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -71,6 +80,13 @@ class MainActivity : Activity() {
     }
     private fun immersive() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // Match system bars to the app tab bar so no black strip is left below it.
+        window.statusBarColor = Color.parseColor("#0b1220")
+        window.navigationBarColor = Color.parseColor("#090e18")
+        if (Build.VERSION.SDK_INT >= 28)
+            window.attributes.layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
             or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
@@ -95,13 +111,13 @@ class MainActivity : Activity() {
         Build.VERSION.SDK_INT < 23 || checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
 
     inner class Bridge {
-        @JavascriptInterface fun appVersion(): String = "1.2.0"
+        @JavascriptInterface fun appVersion(): String = "1.3.0"
         @JavascriptInterface fun deviceInfo(): String {
             val o = JSONObject()
             o.put("model", Build.MODEL); o.put("brand", Build.BRAND)
             o.put("android", Build.VERSION.RELEASE); o.put("sdk", Build.VERSION.SDK_INT)
             o.put("webview", try { WebView.getCurrentWebViewPackage()?.versionName ?: "?" } catch (e: Exception) { "?" })
-            o.put("package", packageName); o.put("version", "1.2.0")
+            o.put("package", packageName); o.put("version", "1.3.0")
             return o.toString()
         }
         @JavascriptInterface fun permissionStatus(): String {
@@ -150,18 +166,34 @@ class MainActivity : Activity() {
                     runOnUiThread { toast("Save failed: ${e.message}") } }
             }.start()
         }
-        private fun writeDownloads(name: String, bytes: ByteArray) {
+        private fun writeDownloads(name: String, bytes: ByteArray): Uri? {
             if (Build.VERSION.SDK_INT >= 29) {
+                // Remove an older copy with the same name so Apply always opens the fresh file.
+                try { contentResolver.delete(MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    MediaStore.Downloads.DISPLAY_NAME + "=?", arrayOf(name)) } catch (e: Exception) {}
                 val values = ContentValues().apply {
                     put(MediaStore.Downloads.DISPLAY_NAME, name)
-                    put(MediaStore.Downloads.MIME_TYPE, "application/octet-stream")
+                    put(MediaStore.Downloads.MIME_TYPE, "application/zip")
                     put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS) }
                 val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                if (uri != null) contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
-            } else {
-                val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
-                FileOutputStream(File(dir, name)).use { it.write(bytes) }
+                    ?: throw Exception("Downloads save failed")
+                contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                    ?: throw Exception("Downloads write failed")
+                return uri
             }
+            val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+            val f = File(dir, name); FileOutputStream(f).use { it.write(bytes) }
+            return FileProvider.getUriForFile(this@MainActivity,
+                "com.cyberteamhelp.mtztester.fileprovider", f)
+        }
+        private fun applyResult(ok: Boolean, msg: String) {
+            runOnUiThread { toast(msg); web.evaluateJavascript(
+                "window.__applyResult&&window.__applyResult(" + ok + "," +
+                org.json.JSONObject.quote(msg) + ")", null) }
+        }
+        private fun safeName(name: String): String {
+            val clean = name.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            return if (clean.endsWith(".mtz", true)) clean else "$clean.mtz"
         }
         @JavascriptInterface fun openUrl(url: String) {
             runOnUiThread { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
@@ -205,21 +237,74 @@ class MainActivity : Activity() {
         }
         @JavascriptInterface fun applyTheme(name: String, base64: String) {
             Thread { try {
+                val safe = safeName(name)
                 val bytes = Base64.decode(base64, Base64.DEFAULT)
-                writeDownloads(name, bytes)
-                val f = File(cacheDir, name); f.writeBytes(bytes)
-                val uri = FileProvider.getUriForFile(this@MainActivity,
+                val dlUri = writeDownloads(safe, bytes)
+                val f = File(cacheDir, safe); f.writeBytes(bytes)
+                val fileUri = FileProvider.getUriForFile(this@MainActivity,
                     "com.cyberteamhelp.mtztester.fileprovider", f)
-                log("apply theme $name ${bytes.size}")
+                log("apply theme $safe ${bytes.size} dl=$dlUri")
                 runOnUiThread {
+                    // 1) Direct to Xiaomi Themes if it accepts a view intent.
+                    val mimes = listOf("application/zip", "application/octet-stream", "*/*")
+                    for (mime in mimes) {
+                        val direct = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(fileUri, mime)
+                            setPackage("com.android.thememanager")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK) }
+                        if (packageManager.resolveActivity(direct, 0) != null) {
+                            try { startActivity(direct)
+                                applyResult(true, "✅ Saved to Downloads: $safe — Themes import khula hoyeche, ekhon Apply dao.")
+                                return@runOnUiThread
+                            } catch (e: Exception) { log("themes direct failed ${e.message}") }
+                        }
+                    }
+                    // 2) System chooser with the real file.
                     val view = Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(uri, "application/octet-stream")
+                        setDataAndType(fileUri, "application/zip")
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-                    try { startActivity(Intent.createChooser(view, "Import theme with")) }
-                    catch (e: Exception) { openThemes(); toast("Saved to Downloads — import from Themes app") }
+                    try { startActivity(Intent.createChooser(view, "Import theme with"))
+                        applyResult(true, "✅ Saved to Downloads: $safe — list theke Themes beche nao. Themes na thakle Downloads theke Import koro.")
+                    } catch (e: Exception) {
+                        // 3) Last fallback: open Themes app itself.
+                        log("chooser failed ${e.message}"); openThemes()
+                        applyResult(true, "✅ Saved to Downloads: $safe — Themes app-e Profile > Themes > Import diye file-ta beche Apply dao.")
+                    }
                 }
             } catch (e: Exception) { log("apply failed ${e.message}")
-                runOnUiThread { toast("Apply failed: ${e.message}") } } }.start()
+                applyResult(false, "❌ Apply failed: ${e.message}") } }.start()
+        }
+        @JavascriptInterface fun shareTheme(name: String, base64: String) {
+            Thread { try {
+                val safe = safeName(name)
+                val bytes = Base64.decode(base64, Base64.DEFAULT)
+                writeDownloads(safe, bytes)
+                val f = File(cacheDir, safe); f.writeBytes(bytes)
+                val uri = FileProvider.getUriForFile(this@MainActivity,
+                    "com.cyberteamhelp.mtztester.fileprovider", f)
+                log("share theme $safe ${bytes.size}")
+                runOnUiThread {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "application/zip"; putExtra(Intent.EXTRA_STREAM, uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                    try { startActivity(Intent.createChooser(send, "Share / open theme"))
+                        applyResult(true, "✅ Saved to Downloads: $safe — share/open list theke Themes ba File Manager beche nao.")
+                    } catch (e: Exception) { applyResult(false, "❌ Share failed: ${e.message}") }
+                }
+            } catch (e: Exception) { log("share failed ${e.message}")
+                applyResult(false, "❌ Share failed: ${e.message}") } }.start()
+        }
+        @JavascriptInterface fun openDownloads() {
+            runOnUiThread {
+                val tries = listOf(
+                    Intent("android.intent.action.VIEW_DOWNLOADS"),
+                    Intent(Intent.ACTION_VIEW).setDataAndType(
+                        Uri.parse("content://com.android.externalstorage.documents/document/primary%3ADownload"),
+                        "vnd.android.document/directory")
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                for (t in tries) try { startActivity(t); return@runOnUiThread } catch (e: Exception) {}
+                toast("File Manager-e Downloads folder kholo")
+            }
         }
         @JavascriptInterface fun setLiveWallpaper() {
             runOnUiThread { try {
